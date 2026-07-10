@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe: Unbeatable AI</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+
+        :root {
+            --bg-dark: #0a0a1a;
+            --bg-panel: #12122a;
+            --accent: #00d4ff;
+            --accent-glow: rgba(0, 212, 255, 0.4);
+            --player-color: #00ff88;
+            --player-glow: rgba(0, 255, 136, 0.4);
+            --ai-color: #ff3366;
+            --ai-glow: rgba(255, 51, 102, 0.4);
+            --neon-purple: #b829dd;
+            --text-primary: #e0e0ff;
+            --text-secondary: #8888aa;
+            --border-color: rgba(0, 212, 255, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(circle at 20% 80%, rgba(0, 212, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(184, 41, 221, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(0, 255, 136, 0.03) 0%, transparent 50%);
+            z-index: -1;
+            animation: bgPulse 8s ease-in-out infinite;
+        }
+
+        @keyframes bgPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Title */
+        .title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-bottom: 5px;
+            background: linear-gradient(135deg, var(--accent), var(--neon-purple), var(--player-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px var(--accent-glow);
+            animation: titleGlow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            from { filter: drop-shadow(0 0 10px var(--accent-glow)); }
+            to { filter: drop-shadow(0 0 25px var(--accent-glow)); }
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+
+        /* Setup Panel */
+        .setup-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 25px 35px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(0, 212, 255, 0.05);
+            max-width: 500px;
+            width: 90%;
+            transition: all 0.5s ease;
+        }
+
+        .setup-panel.hidden {
+            display: none;
+        }
+
+        .setup-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            gap: 15px;
+        }
+
+        .setup-label {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+
+        .setup-input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px 15px;
+            color: var(--accent);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            width: 100px;
+            text-align: center;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .setup-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .toggle-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .toggle-btn {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px 20px;
+            color: var(--text-secondary);
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .toggle-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .toggle-btn.active {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.2), rgba(184, 41, 221, 0.2));
+            border-color: var(--accent);
+            color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .start-btn {
+            width: 100%;
+            padding: 14px;
+            margin-top: 10px;
+            background: linear-gradient(135deg, var(--accent), var(--neon-purple));
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            box-shadow: 0 5px 25px rgba(0, 212, 255, 0.3);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 35px rgba(0, 212, 255, 0.5);
+        }
+
+        /* Game Area */
+        .game-area {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.8s ease;
+        }
+
+        .game-area.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Score Board */
+        .score-board {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 500px;
+        }
+
+        .score-slot {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 0.85rem;
+            background: rgba(0, 0, 0, 0.3);
+            transition: all 0.4s ease;
+        }
+
+        .score-slot.win {
+            background: linear-gradient(135deg, var(--player-color), #00cc66);
+            border-color: var(--player-color);
+            color: white;
+            box-shadow: 0 0 15px var(--player-glow);
+            transform: scale(1.1);
+        }
+
+        .score-slot.lose {
+            background: linear-gradient(135deg, var(--ai-color), #cc2244);
+            border-color: var(--ai-color);
+            color: white;
+            box-shadow: 0 0 15px var(--ai-glow);
+            transform: scale(1.1);
+        }
+
+        .score-slot.draw {
+            background: linear-gradient(135deg, #888, #aaa);
+            border-color: #888;
+            color: white;
+        }
+
+        .score-slot.current {
+            border-color: var(--accent);
+            box-shadow: 0 0 10px var(--accent-glow);
+            animation: pulseSlot 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulseSlot {
+            0%, 100% { box-shadow: 0 0 10px var(--accent-glow); }
+            50% { box-shadow: 0 0 20px var(--accent-glow); }
+        }
+
+        /* Timer */
+        .timer-container {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .timer-display {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+            text-shadow: 0 0 20px var(--accent-glow);
+            transition: color 0.3s;
+        }
+
+        .timer-display.warning {
+            color: #ffaa00;
+            text-shadow: 0 0 20px rgba(255, 170, 0, 0.5);
+        }
+
+        .timer-display.danger {
+            color: var(--ai-color);
+            text-shadow: 0 0 20px var(--ai-glow);
+            animation: timerShake 0.5s ease-in-out infinite;
+        }
+
+        @keyframes timerShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-3px); }
+            75% { transform: translateX(3px); }
+        }
+
+        .timer-bar-container {
+            width: 300px;
+            height: 6px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 3px;
+            margin-top: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .timer-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--neon-purple));
+            border-radius: 3px;
+            transition: width 1s linear, background 0.3s;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .timer-bar.warning {
+            background: linear-gradient(90deg, #ffaa00, #ff6600);
+            box-shadow: 0 0 10px rgba(255, 170, 0, 0.5);
+        }
+
+        .timer-bar.danger {
+            background: linear-gradient(90deg, var(--ai-color), #ff0000);
+            box-shadow: 0 0 10px var(--ai-glow);
+        }
+
+        /* Board */
+        .board-container {
+            position: relative;
+            padding: 20px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 110px);
+            grid-template-rows: repeat(3, 110px);
+            gap: 8px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .cell {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cell:hover:not(.taken) {
+            background: rgba(0, 212, 255, 0.1);
+            border-color: var(--accent);
+            box-shadow: 0 0 20px var(--accent-glow);
+            transform: scale(1.05);
+        }
+
+        .cell.taken {
+            cursor: not-allowed;
+        }
+
+        .cell.player {
+            color: var(--player-color);
+            text-shadow: 0 0 20px var(--player-glow);
+            border-color: var(--player-color);
+            background: rgba(0, 255, 136, 0.08);
+            animation: placePiece 0.4s ease;
+        }
+
+        .cell.ai {
+            color: var(--ai-color);
+            text-shadow: 0 0 20px var(--ai-glow);
+            border-color: var(--ai-color);
+            background: rgba(255, 51, 102, 0.08);
+            animation: placePiece 0.4s ease;
+        }
+
+        @keyframes placePiece {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            60% { transform: scale(1.2) rotate(10deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        /* Grid Lines (SVG Overlay) */
+        .grid-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .grid-line {
+            stroke: var(--accent);
+            stroke-width: 3;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 8px var(--accent-glow));
+            stroke-dasharray: 500;
+            stroke-dashoffset: 500;
+        }
+
+        .grid-line.animate {
+            animation: drawLine 0.8s ease forwards;
+        }
+
+        @keyframes drawLine {
+            to { stroke-dashoffset: 0; }
+        }
+
+        /* Win Line */
+        .win-line {
+            position: absolute;
+            background: linear-gradient(90deg, var(--accent), var(--neon-purple));
+            height: 4px;
+            border-radius: 2px;
+            z-index: 10;
+            box-shadow: 0 0 20px var(--accent-glow), 0 0 40px var(--accent-glow);
+            transform-origin: left center;
+            transform: scaleX(0);
+            transition: transform 0.6s ease;
+        }
+
+        .win-line.show {
+            transform: scaleX(1);
+        }
+
+        /* Status */
+        .status {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            text-align: center;
+            min-height: 30px;
+            letter-spacing: 1px;
+        }
+
+        .status.player-turn { color: var(--player-color); text-shadow: 0 0 10px var(--player-glow); }
+        .status.ai-turn { color: var(--ai-color); text-shadow: 0 0 10px var(--ai-glow); }
+        .status.win { color: var(--player-color); text-shadow: 0 0 15px var(--player-glow); font-size: 1.4rem; }
+        .status.lose { color: var(--ai-color); text-shadow: 0 0 15px var(--ai-glow); font-size: 1.4rem; }
+        .status.draw { color: #ffaa00; text-shadow: 0 0 15px rgba(255, 170, 0, 0.5); font-size: 1.4rem; }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .ctrl-btn {
+            padding: 10px 24px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .ctrl-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .ctrl-btn.primary {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.2), rgba(184, 41, 221, 0.2));
+            border-color: var(--accent);
+        }
+
+        /* Match Result Overlay */
+        .match-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 26, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            z-index: 100;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .match-overlay.active {
+            display: flex;
+        }
+
+        .match-result {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            font-weight: 900;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+        }
+
+        .match-result.win { color: var(--player-color); text-shadow: 0 0 30px var(--player-glow); }
+        .match-result.lose { color: var(--ai-color); text-shadow: 0 0 30px var(--ai-glow); }
+        .match-result.draw { color: #ffaa00; text-shadow: 0 0 30px rgba(255, 170, 0, 0.5); }
+
+        .match-score {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+            color: var(--text-secondary);
+        }
+
+        .match-score span {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        /* Round End Overlay */
+        .round-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10, 10, 26, 0.95);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 30px 40px;
+            text-align: center;
+            z-index: 50;
+            display: none;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+        }
+
+        .round-overlay.active {
+            display: block;
+            animation: popIn 0.4s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .round-result-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .round-result-text.win { color: var(--player-color); }
+        .round-result-text.lose { color: var(--ai-color); }
+        .round-result-text.draw { color: #ffaa00; }
+
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            z-index: 200;
+            pointer-events: none;
+        }
+
+        @keyframes confettiFall {
+            0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Responsive */
+        @media (max-width: 500px) {
+            .title { font-size: 1.8rem; }
+            .board { grid-template-columns: repeat(3, 90px); grid-template-rows: repeat(3, 90px); }
+            .cell { font-size: 2.5rem; }
+            .setup-panel { padding: 20px; }
+            .score-slot { width: 30px; height: 30px; font-size: 0.7rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="title">Tic-Tac-Toe</div>
+    <div class="subtitle">Unbeatable AI Challenge</div>
+
+    <!-- Setup Panel -->
+    <div class="setup-panel" id="setupPanel">
+        <div class="setup-row">
+            <span class="setup-label">Who Starts?</span>
+            <div class="toggle-group">
+                <button class="toggle-btn active" id="btnPlayerStart" onclick="setStarter('player')">You</button>
+                <button class="toggle-btn" id="btnAIStart" onclick="setStarter('ai')">AI</button>
+            </div>
+        </div>
+        <div class="setup-row">
+            <span class="setup-label">Score Slots (Rounds)</span>
+            <input type="number" class="setup-input" id="slotInput" value="5" min="1" max="10">
+        </div>
+        <div class="setup-row">
+            <span class="setup-label">Timer (seconds)</span>
+            <input type="number" class="setup-input" id="timerInput" value="15" min="5" max="60">
+        </div>
+        <button class="start-btn" onclick="startGame()">Initialize Game</button>
+    </div>
+
+    <!-- Game Area -->
+    <div class="game-area" id="gameArea">
+        <!-- Score Board -->
+        <div class="score-board" id="scoreBoard"></div>
+
+        <!-- Timer -->
+        <div class="timer-container">
+            <div class="timer-display" id="timerDisplay">15</div>
+            <div class="timer-bar-container">
+                <div class="timer-bar" id="timerBar" style="width: 100%"></div>
+            </div>
+        </div>
+
+        <!-- Board -->
+        <div class="board-container" id="boardContainer">
+            <svg class="grid-lines" id="gridLines" viewBox="0 0 350 350" width="350" height="350">
+                <!-- Vertical lines -->
+                <line class="grid-line" id="v1" x1="119" y1="20" x2="119" y2="330" />
+                <line class="grid-line" id="v2" x1="231" y1="20" x2="231" y2="330" />
+                <!-- Horizontal lines -->
+                <line class="grid-line" id="h1" x1="20" y1="119" x2="330" y2="119" />
+                <line class="grid-line" id="h2" x1="20" y1="231" x2="330" y2="231" />
+            </svg>
+            <div class="board" id="board"></div>
+            <div class="round-overlay" id="roundOverlay">
+                <div class="round-result-text" id="roundResultText"></div>
+                <button class="ctrl-btn primary" onclick="nextRound()">Next Round</button>
+            </div>
+        </div>
+
+        <div class="status" id="status">Your Turn</div>
+
+        <div class="controls">
+            <button class="ctrl-btn" onclick="resetMatch()">Reset Match</button>
+            <button class="ctrl-btn primary" onclick="newGame()">New Game</button>
+        </div>
+    </div>
+
+    <!-- Match End Overlay -->
+    <div class="match-overlay" id="matchOverlay">
+        <div class="match-result" id="matchResult"></div>
+        <div class="match-score" id="matchScore"></div>
+        <button class="start-btn" onclick="newGame()" style="width: auto; padding: 15px 40px;">Play Again</button>
+    </div>
+
+    <script>
+        // Game State
+        let board = ['', '', '', '', '', '', '', '', ''];
+        let gameActive = false;
+        let currentPlayer = 'X'; // X = Player, O = AI
+        let starter = 'player';
+        let totalSlots = 5;
+        let playerScore = 0;
+        let aiScore = 0;
+        let drawScore = 0;
+        let currentRound = 0;
+        let roundResults = [];
+        let timerDuration = 15;
+        let timerRemaining = 15;
+        let timerInterval = null;
+        let aiThinking = false;
+
+        const winConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // cols
+            [0, 4, 8], [2, 4, 6]             // diagonals
+        ];
+
+        // Setup Functions
+        function setStarter(who) {
+            starter = who;
+            document.getElementById('btnPlayerStart').classList.toggle('active', who === 'player');
+            document.getElementById('btnAIStart').classList.toggle('active', who === 'ai');
+        }
+
+        function startGame() {
+            totalSlots = parseInt(document.getElementById('slotInput').value) || 5;
+            totalSlots = Math.max(1, Math.min(10, totalSlots));
+            timerDuration = parseInt(document.getElementById('timerInput').value) || 15;
+            timerDuration = Math.max(5, Math.min(60, timerDuration));
+
+            playerScore = 0;
+            aiScore = 0;
+            drawScore = 0;
+            currentRound = 0;
+            roundResults = [];
+
+            document.getElementById('setupPanel').classList.add('hidden');
+            document.getElementById('gameArea').classList.add('active');
+
+            createScoreBoard();
+            startRound();
+        }
+
+        function createScoreBoard() {
+            const sb = document.getElementById('scoreBoard');
+            sb.innerHTML = '';
+            for (let i = 0; i < totalSlots; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'score-slot';
+                slot.id = `slot-${i}`;
+                slot.textContent = i + 1;
+                sb.appendChild(slot);
+            }
+        }
+
+        function updateScoreBoard() {
+            for (let i = 0; i < totalSlots; i++) {
+                const slot = document.getElementById(`slot-${i}`);
+                slot.className = 'score-slot';
+                if (roundResults[i] === 'win') slot.classList.add('win');
+                else if (roundResults[i] === 'lose') slot.classList.add('lose');
+                else if (roundResults[i] === 'draw') slot.classList.add('draw');
+                if (i === currentRound) slot.classList.add('current');
+            }
+        }
+
+        // Board Creation
+        function createBoard() {
+            const boardEl = document.getElementById('board');
+            boardEl.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.index = i;
+                cell.addEventListener('click', () => handleCellClick(i));
+                boardEl.appendChild(cell);
+            }
+        }
+
+        // Grid Line Animation
+        function animateGridLines() {
+            const lines = ['v1', 'v2', 'h1', 'h2'];
+            lines.forEach((id, idx) => {
+                const line = document.getElementById(id);
+                line.classList.remove('animate');
+                void line.offsetWidth; // trigger reflow
+                setTimeout(() => {
+                    line.classList.add('animate');
+                }, idx * 200);
+            });
+        }
+
+        // Round Logic
+        function startRound() {
+            board = ['', '', '', '', '', '', '', '', ''];
+            gameActive = true;
+            aiThinking = false;
+            currentPlayer = starter === 'player' ? 'X' : 'O';
+
+            createBoard();
+            animateGridLines();
+            updateScoreBoard();
+            updateStatus();
+            startTimer();
+
+            if (starter === 'ai') {
+                setTimeout(() => aiMove(), 800);
+            }
+        }
+
+        function updateStatus() {
+            const status = document.getElementById('status');
+            if (!gameActive) return;
+            if (currentPlayer === 'X') {
+                status.textContent = 'Your Turn';
+                status.className = 'status player-turn';
+            } else {
+                status.textContent = 'AI Thinking...';
+                status.className = 'status ai-turn';
+            }
+        }
+
+        // Timer
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerRemaining = timerDuration;
+            updateTimerDisplay();
+
+            timerInterval = setInterval(() => {
+                timerRemaining--;
+                updateTimerDisplay();
+
+                if (timerRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const display = document.getElementById('timerDisplay');
+            const bar = document.getElementById('timerBar');
+            display.textContent = timerRemaining;
+
+            const pct = (timerRemaining / timerDuration) * 100;
+            bar.style.width = pct + '%';
+
+            display.classList.remove('warning', 'danger');
+            bar.classList.remove('warning', 'danger');
+
+            if (timerRemaining <= 5) {
+                display.classList.add('danger');
+                bar.classList.add('danger');
+            } else if (timerRemaining <= 10) {
+                display.classList.add('warning');
+                bar.classList.add('warning');
+            }
+        }
+
+        function handleTimeout() {
+            if (!gameActive) return;
+            // Auto-move for player: random valid move
+            if (currentPlayer === 'X') {
+                const emptyIndices = board.map((v, i) => v === '' ? i : null).filter(v => v !== null);
+                if (emptyIndices.length > 0) {
+                    const randomMove = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+                    makeMove(randomMove, 'X');
+                }
+            }
+        }
+
+        // Cell Click
+        function handleCellClick(index) {
+            if (!gameActive || board[index] !== '' || currentPlayer !== 'X' || aiThinking) return;
+            makeMove(index, 'X');
+        }
+
+        function makeMove(index, player) {
+            board[index] = player;
+            const cell = document.querySelector(`[data-index="${index}"]`);
+            cell.textContent = player;
+            cell.classList.add('taken', player === 'X' ? 'player' : 'ai');
+
+            clearInterval(timerInterval);
+
+            if (checkWin(player)) {
+                endRound(player === 'X' ? 'win' : 'lose');
+                return;
+            }
+
+            if (checkDraw()) {
+                endRound('draw');
+                return;
+            }
+
+            currentPlayer = player === 'X' ? 'O' : 'X';
+            updateStatus();
+            startTimer();
+
+            if (currentPlayer === 'O') {
+                aiThinking = true;
+                setTimeout(() => aiMove(), 600);
+            }
+        }
+
+        // AI Logic (Minimax)
+        function aiMove() {
+            if (!gameActive) return;
+            const move = getBestMove();
+            aiThinking = false;
+            makeMove(move, 'O');
+        }
+
+        function getBestMove() {
+            let bestScore = -Infinity;
+            let move = -1;
+
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === '') {
+                    board[i] = 'O';
+                    let score = minimax(board, 0, false);
+                    board[i] = '';
+                    if (score > bestScore) {
+                        bestScore = score;
+                        move = i;
+                    }
+                }
+            }
+            return move;
+        }
+
+        function minimax(board, depth, isMaximizing) {
+            if (checkWin('O')) return 10 - depth;
+            if (checkWin('X')) return depth - 10;
+            if (checkDraw()) return 0;
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = 'O';
+                        let score = minimax(board, depth + 1, false);
+                        board[i] = '';
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = 'X';
+                        let score = minimax(board, depth + 1, true);
+                        board[i] = '';
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        function checkWin(player) {
+            return winConditions.some(condition => {
+                return condition.every(index => board[index] === player);
+            });
+        }
+
+        function checkDraw() {
+            return board.every(cell => cell !== '');
+        }
+
+        // Round End
+        function endRound(result) {
+            gameActive = false;
+            clearInterval(timerInterval);
+
+            roundResults[currentRound] = result;
+            if (result === 'win') playerScore++;
+            else if (result === 'lose') aiScore++;
+            else drawScore++;
+
+            updateScoreBoard();
+
+            const status = document.getElementById('status');
+            const overlay = document.getElementById('roundOverlay');
+            const resultText = document.getElementById('roundResultText');
+
+            if (result === 'win') {
+                status.textContent = 'You Win This Round!';
+                status.className = 'status win';
+                resultText.textContent = 'Round Won!';
+                resultText.className = 'round-result-text win';
+            } else if (result === 'lose') {
+                status.textContent = 'AI Wins This Round!';
+                status.className = 'status lose';
+                resultText.textContent = 'Round Lost!';
+                resultText.className = 'round-result-text lose';
+            } else {
+                status.textContent = 'Round Draw!';
+                status.className = 'status draw';
+                resultText.textContent = 'Round Draw!';
+                resultText.className = 'round-result-text draw';
+            }
+
+            // Check match end
+            const roundsPlayed = currentRound + 1;
+            const remaining = totalSlots - roundsPlayed;
+
+            // Determine if someone has mathematically won
+            const playerWinsNeeded = Math.ceil(totalSlots / 2);
+            const aiWinsNeeded = Math.ceil(totalSlots / 2);
+
+            if (playerScore >= playerWinsNeeded || aiScore >= aiWinsNeeded || remaining === 0) {
+                setTimeout(() => endMatch(), 1500);
+            } else {
+                setTimeout(() => {
+                    overlay.classList.add('active');
+                }, 1000);
+            }
+        }
+
+        function nextRound() {
+            document.getElementById('roundOverlay').classList.remove('active');
+            currentRound++;
+            // Alternate starter
+            starter = starter === 'player' ? 'ai' : 'player';
+            startRound();
+        }
+
+        // Match End
+        function endMatch() {
+            const overlay = document.getElementById('matchOverlay');
+            const resultEl = document.getElementById('matchResult');
+            const scoreEl = document.getElementById('matchScore');
+
+            let result;
+            if (playerScore > aiScore) {
+                result = 'win';
+                resultEl.textContent = 'Victory!';
+                spawnConfetti();
+            } else if (aiScore > playerScore) {
+                result = 'lose';
+                resultEl.textContent = 'Defeat';
+            } else {
+                result = 'draw';
+                resultEl.textContent = 'Draw Match';
+            }
+
+            resultEl.className = 'match-result ' + result;
+            scoreEl.innerHTML = `You <span>${playerScore}</span> - <span>${aiScore}</span> AI <span style="color:#888">(${drawScore} draws)</span>`;
+
+            overlay.classList.add('active');
+        }
+
+        // Confetti
+        function spawnConfetti() {
+            const colors = ['#00d4ff', '#00ff88', '#b829dd', '#ff3366', '#ffaa00'];
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const conf = document.createElement('div');
+                    conf.className = 'confetti';
+                    conf.style.left = Math.random() * 100 + 'vw';
+                    conf.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    conf.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                    conf.style.animation = `confettiFall ${2 + Math.random() * 2}s linear forwards`;
+                    document.body.appendChild(conf);
+                    setTimeout(() => conf.remove(), 4000);
+                }, i * 50);
+            }
+        }
+
+        // Controls
+        function resetMatch() {
+            clearInterval(timerInterval);
+            document.getElementById('roundOverlay').classList.remove('active');
+            playerScore = 0;
+            aiScore = 0;
+            drawScore = 0;
+            currentRound = 0;
+            roundResults = [];
+            createScoreBoard();
+            startRound();
+        }
+
+        function newGame() {
+            clearInterval(timerInterval);
+            document.getElementById('matchOverlay').classList.remove('active');
+            document.getElementById('roundOverlay').classList.remove('active');
+            document.getElementById('gameArea').classList.remove('active');
+            document.getElementById('setupPanel').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
